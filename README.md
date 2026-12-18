@@ -19,6 +19,7 @@ Un jeu de puzzle « pixel art » où une colonie de fourmis dévore des dessins,
 
 ## Contenu
 
-- 25 niveaux (de 16×16 à 32×32), du Facile à l’Expert
+- 75 niveaux (de 16×16 à 32×32), du Facile à l’Expert
+- Tous les 5 niveaux (30, 35… 75) : un niveau spécial 💕 sur le thème de l’amour, bonus de pièces ×2
 - Pièces, étoiles et progression sauvegardées dans le navigateur
 - Sons générés en direct (Web Audio API), aucune dépendance : un seul fichier `index.html`
