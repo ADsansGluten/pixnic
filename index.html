@@ -98,6 +98,9 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 .sw:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .sw::after{content:"";position:absolute;left:8px;top:6px;width:20px;height:8px;border-radius:999px;background:rgba(255,255,255,.55)}
 
+#adminHit{position:fixed;left:calc(env(safe-area-inset-left) + 4px);bottom:calc(env(safe-area-inset-bottom) + 4px);width:46px;height:46px;z-index:12;-webkit-touch-callout:none}
+.adm label{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:11px 12px;font-weight:900;margin:8px 0;text-align:left;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.adm input{width:24px;height:24px;accent-color:#8657f0;flex:0 0 auto}
 #toasts{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);z-index:30;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
 .toast{background:rgba(40,25,15,.9);color:#fff;font-weight:900;padding:10px 18px;border-radius:999px;font-size:16px;animation:toast 1.5s forwards;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 @keyframes toast{0%{opacity:0;transform:translateY(14px) scale(.8)}12%{opacity:1;transform:translateY(0) scale(1.05)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
@@ -144,6 +147,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
   </div>
 </div>
 
+<div id="adminHit" aria-hidden="true"></div>
 <div id="modal" class="hidden"><div class="panel" id="panel"></div></div>
 <div id="toasts"></div>
 
@@ -208,8 +212,8 @@ const FONT = '"Arial Rounded MT Bold","Nunito","Varela Round","Trebuchet MS",sys
    SAUVEGARDE (localStorage)
    ========================================================= */
 const SAVE_KEY = 'pixnic_save_v1';
-const NLEVELS = 15;
-const defaultSave = () => ({ coins: 150, boosters: { slot: 1, swap: 1, claw: 1 }, unlocked: 1, stars: new Array(NLEVELS).fill(0), muted: false, plays: 0 });
+const NLEVELS = 25;
+const defaultSave = () => ({ coins: 150, boosters: { slot: 1, swap: 1, claw: 1 }, unlocked: 1, stars: new Array(NLEVELS).fill(0), muted: false, plays: 0, admin: { all: false, coins: false, boost: false, seen: false } });
 let save = defaultSave();
 function loadSave() {
   try {
@@ -218,6 +222,7 @@ function loadSave() {
       const d = defaultSave();
       save = Object.assign(d, s);
       save.boosters = Object.assign(defaultSave().boosters, s.boosters || {});
+      save.admin = Object.assign(defaultSave().admin, s.admin || {});
       if (!Array.isArray(save.stars)) save.stars = defaultSave().stars;
       while (save.stars.length < NLEVELS) save.stars.push(0);
       save.stars.length = NLEVELS;
@@ -789,15 +794,398 @@ const LEVEL_DEFS = [
       'ggGgggGgggGgggGgggGgggGgggGgggGg',
       'gGgggGgggGgggGgggGgggGgggGgggGgg'
     ]
+  },
+  {
+    name: 'Baleine', diff: 'Expert', slots: 5, cols: 5, target: 0.36, pmin: 12, pmax: 36,
+    pal: { K: '#1c2b4a', B: '#4a7fd4', L: '#cfe4ff', l: '#a9cbf2', W: '#ffffff', P: '#ff9fb8', w: '#e6f7ff', a: '#bfe8ff', b: '#9ad7fb', m: '#2f7fc9', n: '#5aa6e6' },
+    art: [
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaawawaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaawwaaawwaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaawawaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaawaaaaaaaaaaaaaaaaaaaaa',
+      'bbbbbbbbbbwbbbbbbbbbbbbbbbbbbbbb',
+      'bbbbbbbbbbwbbbbbbbbbbbbbbbbbbbKb',
+      'bbbbbbbbbbwbbbbbbbbbbbbbbbbbbKKb',
+      'bbbbbbbbbbKKKKKKKKKKbbbbbbbbKBKb',
+      'mmmmmmmKKKBBBBBBBBBBKKKmmmmmKBKn',
+      'mmmmmmKBBBBBBBBBBBBBBBBKnnnKBBKm',
+      'mmmmnKBBBBBBBBBBBBBBBBBBKmKBBKmm',
+      'nnnnKBBWKBBBBBBBBBBBBBBBBKBBKmmm',
+      'mmmmKBBKKBBBBBBBBBBBBBBBBBBKnnnn',
+      'mmmKBBBBBBPPBBBBBBBBBBBBBBBKmmmm',
+      'mmmmKBBBBLLLLLLLLLBBBBBBBBBBKmmm',
+      'nnnnKKLLLLKLLLLLLLLLLBBBBKBBBKmm',
+      'mmmmmKKKKKLLLLLLLLLLLLLBKmKBBBKn',
+      'mmmmmmKLlLLlLLlLLlLLlLLKnnnKBBKm',
+      'mmmmnnnKKKlLLlLLlLLlKKKnmmmmKKKm',
+      'nnnnmmmmmmKKKKKKKKKKmmmmmmmmmmKm',
+      'mmmmmmmmmmmmnnnnmmmmmmmmmmmmnnnn',
+      'mmmmmmmmnnnnmmmmmmmmmmmmnnnnmmmm',
+      'mmmmnnnnmmmmmmmmmmmmnnnnmmmmmmmm',
+      'nnnnmmmmmmmmmmmmnnnnmmmmmmmmmmmm',
+      'mmmmmmmmmmmmnnnnmmmmmmmmmmmmnnnn',
+      'mmmmmmmmnnnnmmmmmmmmmmmmnnnnmmmm',
+      'mmmmnnnnmmmmmmmmmmmmnnnnmmmmmmmm'
+    ]
+  },
+  {
+    name: 'Pieuvre', diff: 'Expert', slots: 5, cols: 5, target: 0.34, pmin: 12, pmax: 36,
+    pal: { K: '#4a1a33', O: '#ff7aa8', o: '#e0558a', c: '#ffc4da', W: '#ffffff', P: '#ff3d7f', u: '#ffffff', g: '#3fae6a', a: '#a8e6f5', b: '#f2d59a' },
+    art: [
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaKKKKaaaaaaaauaaaaa',
+      'aaaauaaaaaaaKKOoooKKaaaaaaaaaaaa',
+      'aaauauaaaaKKoOOOoOooKKaaaaaaaaaa',
+      'aaaauaaaaKOooooOOOOoOOKaaaaaaaaa',
+      'aaaaaaaaKOOOooooOOOOOOOKaaaauaaa',
+      'aaaaaaaaKOOoOOoOOOOOOoOKaaauauaa',
+      'aaaaaaaaKOoooOOOOOOOoooKaaaauaaa',
+      'aaaaaaaKOOOoOOOOOOOOOoOOKaaaaaaa',
+      'aaaaaaaKOOOWWWWOOWWWWOOOKaaaaaaa',
+      'aaaaaaaKOOOWWWWOOWWWWOOOKaaaaaaa',
+      'aaaaaaaaKOOWWWKOOWWWKOOKaaaaaaaa',
+      'aaaaaaaaKOOWWKKOOWWKKOOKaaaaaaaa',
+      'aauaaaaaKOOPOOOOOOOOOPOKaaaaaaaa',
+      'aaaaaaaaKOOOOOOKKKOOOOOKaaaaaaaa',
+      'aaaaaaaaKOKOOOOOOOOOOKOKaaaaauaa',
+      'aaaaaaaKOKaKOKOOOOOOKaKOKaaaaaaa',
+      'aaaaaaaKOKKOKaKOOOOOOKKOKaaaaaaa',
+      'aaaaaaKOKaKOKaKOOcOOOKaKcKaaaaaa',
+      'aaaaaaKOKaKOKaKOOOOcOKaKOKaaaaaa',
+      'aaaaaKOKaaKOKaKOKOOKOKaaKOKaaaaa',
+      'aaaaaKOKaaKKaaKKaKKaKKaaKOKaaaaa',
+      'aaaaKOKaaaKKaaKKaKKaKKaaaKOKaaaa',
+      'agagKOKaaaKKaaKKaKKaKOKaaKOKgaga',
+      'agagKOKaaKOKaKOKaKOKOOKaaKOKgaga',
+      'aagaKOOKKOcKaKOKaKOOKOOKKOOKagag',
+      'aagagKOOOOOKaKOKaaKKaKOOOOKaagag',
+      'agagaKOKKKOOKOKaaaKOKcKKKOKagaga',
+      'bgbgbbKbbbKOOOOKKKOOOKbbbKbbgbgb',
+      'bbgbgbbbbbbKKKKOOOKKKbbbbbbbbgbg',
+      'bbgbgbbbbbbbbbbKKKbbbbbbbbbbbgbg'
+    ]
+  },
+  {
+    name: 'Glace', diff: 'Expert', slots: 5, cols: 5, target: 0.33, pmin: 12, pmax: 36,
+    pal: { K: '#4a2a1a', C: '#f0b86a', c: '#c98a3e', G: '#a8e08a', H: '#7a4a2a', P: '#ff8fb8', y: '#ffe15a', u: '#5ab8ff', R: '#e8304a', k: '#3d8b3d', h: '#ffffff', a: '#fff0f6', b: '#ffdcec' },
+    art: [
+      'aaabbbaaabbbaaaRRkkaabbbaaabbbaa',
+      'aaabbbaaabbbaaKRRRaaabbbaaabbbaa',
+      'aaabbbaaabbbKKPPPPKKabbbaaabbbaa',
+      'aaabbbaaabbKPPhPPPPPKbbbaaabbbaa',
+      'aaabbbaaabbKPyPPPPPPKbbbaaabbbaa',
+      'aaabbbaaabbKPPPPPPyPKbbbaaabbbaa',
+      'aaabbbaaabbKPPPPPPPPKbbbaaabbbaa',
+      'aaabbbaaabKHPPPPPPPPHKbbaaabbbaa',
+      'aaabbbaaabKHHhPPPPHyHKbbaaabbbaa',
+      'aaabbbaaaKHHyHHHHHHHHHKbaaabbbaa',
+      'aaabbbaaaKHHHHHHHHHHHHKbaaabbbaa',
+      'aaabbbaaabKHHHHuHHHHyKbbaaabbbaa',
+      'aaabbbaaabKHHHHHHHHHHKbbaaabbbaa',
+      'aaabbbaaaKHGHHHHHHHHGGKbaaabbbaa',
+      'aaabbbaaaKHGGHGHuGGGGGKbaaabbbaa',
+      'aaabbbaaaKGGyGGGGGGGGGKbaaabbbaa',
+      'aaabbbaaaKGGGGGGGGGyGGKbaaabbbaa',
+      'aaabbbaaaKGGGGGGGGGGGGKbaaabbbaa',
+      'aaabbbaaabKGGGGGGGGGGKbbaaabbbaa',
+      'aaabbbaaabKGGGGGGGGGCKbbaaabbbaa',
+      'aaabbbaaabbKcCCCGCCCcKbbaaabbbaa',
+      'aaabbbaaabbKCcCcGcCcKbbbaaabbbaa',
+      'aaabbbaaabbbKCcCCCcKabbbaaabbbaa',
+      'aaabbbaaabbbKcCcCcCKabbbaaabbbaa',
+      'aaabbbaaabbbaKCCcCKaabbbaaabbbaa',
+      'aaabbbaaabbbaKCcCcKaabbbaaabbbaa',
+      'aaabbbaaabbbaaKCCKaaabbbaaabbbaa',
+      'aaabbbaaabbbaaKcCKaaabbbaaabbbaa',
+      'aaabbbaaabbbaaaKKbaaabbbaaabbbaa',
+      'aaabbbaaabbbaaaKKbaaabbbaaabbbaa',
+      'aaabbbaaabbbaaaKKbaaabbbaaabbbaa',
+      'aaabbbaaabbbaaabbbaaabbbaaabbbaa'
+    ]
+  },
+  {
+    name: 'Château', diff: 'Expert', slots: 4, cols: 5, target: 0.33, pmin: 12, pmax: 36,
+    pal: { K: '#2b2640', S: '#d2cce0', s: '#aaa2c2', R: '#e8434f', D: '#7a4a28', Y: '#ffd23f', k: '#4a3a2a', w: '#ffffff', a: '#bfe6ff', g: '#7ccf55', G: '#55b040' },
+    art: [
+      'aaaaaakYYaaaaaaaaaaaaaaaaakYYaaa',
+      'aaaaaakYaaaaawwwwaaaaaaaaakYaaaa',
+      'aaaaaaaaaaaaawwwwaaaaaaaaaaaaaaa',
+      'awwwwKKaaaaaaaaaaaaaaaaaaKKaaaaa',
+      'awwwwKKaaaaaaaaakYYaaaaaaKKaaaaa',
+      'aaaaKRRKaaaaaaaakYaaaaaaKRRKwwwa',
+      'aaaaKRRKaaaaaaaaaaaaaaaaKRRKwwwa',
+      'aaaKRRRRKaaaaaaaaaaaaaaKRRRRKaaa',
+      'aaaKRRRRKaaaaaaKKaaaaaaKRRRRKaaa',
+      'aaaKssssKaaaaaaKKaaaaaaKssssKaaa',
+      'aaaKSSsSKaaaaaKRRKaaaaaKSSsSKaaa',
+      'aaaKSSSSKaKaKaKRRRKaKaaKSSSSKaaa',
+      'aaaKssssKaKaKaKRRRKaKaaKssssKaaa',
+      'aaaKsKSSKaKKsKSSsSSKsKaKsSKSKaaa',
+      'aaaKSKSSKaKSSSSSSSSSSKaKSSKSKaaa',
+      'aaaKssssKaKssssssssssKaKssssKaaa',
+      'aaaKSSsSKaKSSSsSSSsSSKaKSSsSKaaa',
+      'aaaKSSSSKaKSSKSSSSKSSKaKSSSSKaaa',
+      'aaaKssssKaKssKssssKssKaKssssKaaa',
+      'aaaKsKSSKaKSsSSSsSSSsKaKsSKSKaaa',
+      'aaaKSKSSKaKSSSSSSSSSSKaKSSKSKaaa',
+      'aaaKssssKaKssssssssssKaKssssKaaa',
+      'aaaKSSsSKaKSSSDDDDsSSKaKSSsSKaaa',
+      'aaaKSSSSKaKSSSDDDDSSSKaKSSSSKaaa',
+      'aaaKssssKaKssDDDDDDssKaKssssKaaa',
+      'aaaKsSSSKaKSsDDDYDDSsKaKsSSSKaaa',
+      'aaaKSSSSKaKSSDDDDDDSSKaKSSSSKaaa',
+      'aaaKKKKKKaKKKKKKKKKKKKaKKKKKKaaa',
+      'ggggGgggggGgggggGgggggGgggggGggg',
+      'gggggGgggggGgggggGgggggGgggggGgg',
+      'GgggggGgggggGgggggGgggggGgggggGg',
+      'gGgggggGgggggGgggggGgggggGgggggG'
+    ]
+  },
+  {
+    name: 'Voilier', diff: 'Expert', slots: 4, cols: 5, target: 0.32, pmin: 12, pmax: 36,
+    pal: { K: '#2b1d2a', W: '#ffffff', V: '#ffe9cf', E: '#e8434f', H: '#8a4a24', h: '#b8683a', k: '#4a3020', u: '#ff6a3d', a: '#ff8f6c', b: '#ffb27f', c: '#ffd59e', m: '#2f5fa0', n: '#4a7fc2', r: '#ffa070' },
+    art: [
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaakEEaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaakEaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaakaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaakKaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaakKaaaaaaaaaaaaaa',
+      'bbbbbbbbbbbbbbbbkKKbbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbbKbkKWKbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbKKbkKWKbbbbbbbbbbbb',
+      'bbbbbbbbbbbbbKKbkKWWKbbbbbbbbbbb',
+      'bbbbbbbbbbbbKVKbkKWWKbbbbbbbbbbb',
+      'bbbbbbbbbbbbKVKbkKEEEKbbbbbbbbbb',
+      'cccccccccccKVVKckKEEEEKccccccccc',
+      'ccccccccccKVVVKukKWWWWKccccccccc',
+      'ccccccccccKVVVKukKWWWWWKcccccccc',
+      'cccccccccKVVVVKukKWWWWWKcccccccc',
+      'cccccccccKVVVVKukKWWWWWWKccccccc',
+      'ccccccccKVVVVVKukKWWWWWWWKcccccc',
+      'mmmmmmnKKKKKKKKukKKKKKKKKKnmmmmm',
+      'mmmnnnmmmmmruuuukuuurrnnmmmmmmnn',
+      'nnnmmKKKKKKKKKKKkKKKKKKKKKKnnnmm',
+      'mmmmmmKHHHHHHHHHHHHHHHHHHKnmmmmm',
+      'mmmnnnmKHhhhhhhhhhhhhhhhKmmmmmnn',
+      'nnnmmmmmKHHHHHHHHHHHHHHKmmmnnnmm',
+      'mmmmmmnnKKKKKKKKKKKKKKKKnnnmmmmm',
+      'mmmnnnmmmmmmnrrrrrrrmnnnmmmmmmnn',
+      'nnnmmmmmmnnnmmmmmmnnnmmmmmmnnnmm',
+      'mmmmmmnnnmmmmrrrrrrrmmmmnnnmmmmm',
+      'mmmnnnmmmmmmnnnmmmmmmnnnmmmmmmnn',
+      'nnnmmmmmmnnnmmrrrrrnnmmmmmmnnnmm',
+      'mmmmmmnnnmmmmmmnnnmmmmmmnnnmmmmm'
+    ]
+  },
+  {
+    name: 'Cactus', diff: 'Expert', slots: 4, cols: 5, target: 0.31, pmin: 12, pmax: 36,
+    pal: { K: '#24452a', G: '#55b84a', g: '#3a8c3a', W: '#fffbe8', P: '#ff6fa8', Y: '#ffe15a', u: '#fff1a8', d: '#f2b766', D: '#e09a4a', k: '#6a8a3a', a: '#8fd3ff', b: '#b5e2ff', c: '#ffe0b0' },
+    art: [
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaauuuuaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaauuuuuuaaa',
+      'aaaaaaaaaaaaaaPPPPaaaaauuuuuuaaa',
+      'aaaaaaaaaaaaaaPYYPaaaaauuuuuuaaa',
+      'aaaaaaaaaaaaaaPPPPaaaaauuuuuuaaa',
+      'aaaaaaaaaaaaaKgGGKaaaaaauuuuaaaa',
+      'aaaaaaaaaaaaKGgGGgKaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaKgWGgKaaaaaaaaaaaaa',
+      'bbbbbbbbKbbbbKgGGgKbbbbbbbbbbbbb',
+      'bbbbbbbKgKbbbWgGGgKbbbbbbbbbbbbb',
+      'bbbbbbbKgKbbbKgGGgKbbbbbbbbbbbbb',
+      'bbbbbbbKgKbbbKgGGgKbbbbKbbbbbbbb',
+      'bbbbbbbWgKbbbKgGGgWbbbKgKbbbbbbb',
+      'bbbbbbbKgKbbbKgGGgKbbbKgKbbbbbbb',
+      'bbbbbbbKgWbbbKgGGgKbbbKgKbbbbbbb',
+      'bbbbbbbKgGKKKGgGGgKbbbKgWbbbbbbb',
+      'cccccccKgGGGGGgGGgKcccKgKccccccc',
+      'cccccccKKKKKKGgGGgGKKKWgKccccccc',
+      'cccccccccccccKgGGgGGGGGgKccccccc',
+      'cccccccccccccWgGGgGKKKKKKccccccc',
+      'cccccccccccccKgGGgKccccccccccccc',
+      'cccccccccccccKgGGgKccccccccccccc',
+      'cccccccccccccKgGGgWdDDDDcccccccc',
+      'ddcccccccccddKgGGgKDdddddddccccc',
+      'dddddkddddDDDKgGGgKdddddddddddDD',
+      'ddddkDkDDDdddKKKKKKddddddDDDDDdd',
+      'DDDDDdddddddddddddddDDDDDdddkddd',
+      'dddddddddddddddDDDDDdddddddkdkdd',
+      'ddddddddddDDDDDdddddddddddddddDD',
+      'dddddDDDDDdddddddddddddddDDDDDdd'
+    ]
+  },
+  {
+    name: 'Pingouin', diff: 'Expert', slots: 4, cols: 5, target: 0.3, pmin: 12, pmax: 36,
+    pal: { K: '#141a2c', B: '#2f3a5c', W: '#ffffff', O: '#ff9a2e', R: '#e8434f', r: '#ffd23f', P: '#ffadc4', w: '#f4fbff', a: '#b9dcf5', i: '#e8f6ff', I: '#b9e0f5' },
+    art: [
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaawaaaaaaaaawaaaaaaaaa',
+      'aaawaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaawaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaawaaaaaKKKKaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaKKBBBBKKaaaaaaaaaaaa',
+      'aaaaaaaaaaaKWWBBBBWWKaaaaaaaaaaa',
+      'aaaaaaaaaaKWWWWBBWWWWKaaaaaaaaaa',
+      'aaaaaaaaaKBWWWWWWWWWWBKaaaaaawaa',
+      'aaaaaaaaaKBWWWKWWWWKWBKaaaaaaaaa',
+      'aawaaaaaKBBWWKKWWWKKWBBKaaaaaaaa',
+      'aaaaaaaKBBBPWWWOOWWWBPBBKaaaaaaa',
+      'aaaaaaaKBRRRRRRRRRRRRRRRKaaaaaaa',
+      'aaaaaaKBBRRRRRRRRRRRRRRRBKaaaaaa',
+      'aaaaaaKBBBBWWWWWWWWRRRBBBKaaaaaa',
+      'aaaaaKBBBBBWWWWWWWWRRRBBBBKaaaaa',
+      'aaaaaKBBBBWWWWWWWWWRRRBBBBKawaaa',
+      'aaaaaKBBBBWWWWWWWWWrrrBBBBKaaaaa',
+      'aaaaaKBBBBWWWWWWWWWWWWBBBBKaaaaa',
+      'aaaaaKBBBBWWWWWWWWWWWWBBBBKaaaaa',
+      'aaaawKKKKBWWWWWWWWWWWWBKKKKaaaaa',
+      'aaaaaKaaaKBWWWWWWWWWWBKaaaKaaaaa',
+      'aaaaaaaaaKBWWWWWWWWWWBKaaaaaaawa',
+      'aaaaaaaaaaKWWWWWWWWWWKaaaaaaaaaa',
+      'aaaaaaaaaaaKWWWWWWWWKaaaaaaaaaaa',
+      'aaaaaaaaaKKOOOWWWWOOOKaaaaaaaaaa',
+      'aaaaaaaaaKOOOOKKKKOOOOKaaaaaaaaa',
+      'iIiiiiIiiKOOOKiiIiKOOOKiiiIiiiiI',
+      'IiiiiIiiiKKKKKiIiiKKKKKiiIiiiiIi',
+      'iiiiIiiiiIiiiiIiiiiIiiiiIiiiiIii'
+    ]
+  },
+  {
+    name: 'Arc-en-ciel', diff: 'Expert', slots: 4, cols: 5, target: 0.29, pmin: 12, pmax: 36,
+    pal: { R: '#ff4d5e', O: '#ff9a2e', Y: '#ffe03a', G: '#55c45a', B: '#3fa7ff', V: '#9a5cf0', w: '#ffffff', x: '#dde8f4', K: '#5a6a85', u: '#ffd23f', k: '#3a3a5a', g: '#7ccf55', h: '#55b040', a: '#a8dcff', b: '#c8eaff' },
+    art: [
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaauuaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaauuuuaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaauuuuuuaaaaaaaaaaaaaakaaaaaaaa',
+      'aaauuuuuuaaaaaaaaaaaaakakaaaaaaa',
+      'aaaauuuuaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaauuaaaaaaaaaaaaaaaaaaakaaaaa',
+      'aaaaaaaaaaaRRRRRRRRRRaaaakakaaaa',
+      'aaaaaaaaaRRROOOOOOOORRRaaaaaaaaa',
+      'aaaaaaaRROOOOOYYYYOOOOORRaaaaaaa',
+      'aaaaaaRROOYYYYYYYYYYYYOORRaaaaaa',
+      'aaaaRROOOYYGGGGGGGGGGYYOOORRaaaa',
+      'aaaaROOYYGGGBBBBBBBBGGGYYOORaaaa',
+      'aaaROOYYGGBBBBVVVVBBBBGGYYOORaaa',
+      'bbRROYYGGBBVVVVVVVVVVBBGGYYORRbb',
+      'bbROOYGGBBVVbbbbbbbbVVBBGGYOORbb',
+      'bROOYGGBBVVbbbbbbbbbbVVBBGGYOORb',
+      'bROYYGBBVVbbbbbbbbbbbbVVBBGYYORb',
+      'RROYGGwVVbbbbbbbbbbbbbbVVBGGYwRR',
+      'KwwwwwwwKbbbbbbbbbbbbbbKwwwwwwwK',
+      'KwwwwwwwKbbbbbbbbbbbbbbKwwwwwwwK',
+      'KwwwwwwwKbbbbbbbbbbbbbbKwwwwwwwK',
+      'KwwwwwwwwKbbbbbbbbbbbbKwwwwwwwwK',
+      'KxxxxxxxKbbbbbbbbbbbbbbKxxxxxxxK',
+      'bKKKxKKKbbbbbbbbbbbbbbbbKKKxKKKb',
+      'bbbbKbbbbbbbbbbbbbbbbbbbbbbKbbbb',
+      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'ghgghgghgghgghgghgghgghgghgghggh',
+      'hgghgghgghgghgghgghgghgghgghgghg',
+      'gghgghgghgghgghgghgghgghgghgghgg'
+    ]
+  },
+  {
+    name: 'Abeille', diff: 'Expert', slots: 4, cols: 5, target: 0.28, pmin: 12, pmax: 36,
+    pal: { w: '#eaf8ff', b: '#7fb8d8', Y: '#ffd23f', D: '#3a2a1a', K: '#24160c', W: '#ffffff', P: '#ff8fa8', F: '#ff6fa8', h: '#ffe7a0', H: '#f5c451' },
+    art: [
+      'HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH',
+      'HhhhHhhhHhhhHhhhHhhhHhhhHhhhHhhh',
+      'HhhhHhhhHhhhHhhhHhhhHhhhHhhFHhhh',
+      'HHHHHHHHHHHHHHHHHHHHHHHHHHFYFHHH',
+      'hhHhhhHhhhHhhhHhhhHhhhHhhhFFFhHh',
+      'hhHhhhHhhhHhhhHhhhHbhhHhhhHFhhHh',
+      'HHHHHHHHHHHHHHbbbbbwbbbHHHHHHHHH',
+      'HhhKHhhhHhhKbbwwwwwwwwwbHhhhHhhh',
+      'HhhhKhhhHhhKwwwwwwwwwwwwbhhhHhhh',
+      'HHHHHKHHHHHKwwwwwwwwwwwwbHHHHHHH',
+      'hhHhhKHhhhbKwwwwwbbwwwwwbhHhhhHh',
+      'hhHhhhKhhhKwwwwbbhHbbbwbbhHhhhHh',
+      'HHHHHHKHHHKbbbYDDKKYDDbHHHHHHHHH',
+      'HhhhHhhKKhKhKYYDDYYYDDYKHhhhHhhh',
+      'HhhhHKKKDKKKYYYDDYYYDDYYKhhhHhhh',
+      'HHHHKDDDDDDDDYYDDYYYDDYYYKHHHHHH',
+      'hhHhKDWWWDDDDYYDDYYYDDYYYKHhhhHh',
+      'hhHhKDWKKDDDDYYDDYYYDDYYYYKKKhHh',
+      'HHHHKDDDDDDDDYYDDYYYDDYYYYKKKHHH',
+      'HhhhKDDDDDDDDYYDDYYYDDYYYKhhHhhh',
+      'HhhhKPDDPDDDDYYDDYYYDDYYYKhhHhhh',
+      'HHHHHKPPDKKKYYYDDYYYDDYYKHHHHHHH',
+      'hhHhhhHhKhHhKKYDDYYYDDKKhhHhhhHh',
+      'hhHhhhHhhhHhhhKKKKKKKKHhhhHhhhHh',
+      'HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH',
+      'HhhhHhhhHhhhHhhhHhhhHhhhHhhhHhhh',
+      'HhhhFhhhHhhhHhhhHhhhHhhhHhhhHhhh',
+      'HHHFYFHHHHHHHHHHHHHHHHHHHHHHHHHH',
+      'hhHFFFHhhhHhhhHhhhHhhhHhhhHhhhHh',
+      'hhHhFhHhhhHhhhHhhhHhhhHhhhHhhhHh',
+      'HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH',
+      'HhhhHhhhHhhhHhhhHhhhHhhhHhhhHhhh'
+    ]
+  },
+  {
+    name: 'Planète', diff: 'Expert', slots: 4, cols: 5, target: 0.27, pmin: 12, pmax: 36,
+    pal: { K: '#120f30', P: '#ff9a5a', p: '#e8743a', q: '#ffc28a', R: '#f5e0a8', r: '#d9b97a', m: '#cfd6e6', M: '#a3aec4', s: '#fff6c2', t: '#9fd8ff', a: '#23266a' },
+    art: [
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaasaaaaaaaaaaaaaaataaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaasaaaaammaaaa',
+      'aataaaaaaaaaaaaaaaaaaaaaammmmaaa',
+      'aaaaaaaaaaaataaaaaaaaaaammMmmmaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaammmmmmaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaammmMaaa',
+      'aaaaaaaaaaaaaKKKKKKaaaaaaammaaaa',
+      'aaaaaaaaaaaKKPqPPPPKKaaaaaaaaaaa',
+      'aaaataaaaaKqqqPqqqqqqKaaaaaaaaaa',
+      'aaaaaaaaaKPPPPPPPPPPPPKKKKKKKKaa',
+      'aaaaaaaaKPPPPPpPPPPPPpPPKKRRrKaa',
+      'aaaaaaaaKppppppppppppppKaaKrRKta',
+      'aaaaaaaKppppppPppppppPppKaKRRKaa',
+      'aaaaaaaKPPPPPPqPPPPPPqPPPKRRKaaa',
+      'asaaaaKPqqqqqqPqqqqqqPqqrRKKaaaa',
+      'aaaaKKRPPPPPPPPPPPPPPPRrRKaaaaaa',
+      'aaaKrRKpPPPPPPpPPPPrRRrRKaaaaaaa',
+      'aaKrRKaKpppppppppRrRRrppKaaaaaaa',
+      'aaKRRKaaKppppRrRRrRRpPpKaaaaaaaa',
+      'aaKRrRKKRRrRRrRRrPPPPqPKaaaaasaa',
+      'aaKKKKKKKKRRrqPqqqqqqPKaaaaaaaaa',
+      'aaaaaaaaaaKPPPPPPPPPPKaaaaaaaaaa',
+      'aaaaaaaaaaaKKPpPPPPKKaaaaaaaaaaa',
+      'aaaaaaaaaaaaaKKKKKKaaaaaaaaaaaaa',
+      'aaataaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaasaaaaaaaaaaasaaaaa',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaasaaaaaaaaaaaaaaaaaaaaaaa',
+      'aaaaaaaaaaaaaaaaaaataaaaaaaaaata',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    ]
   }
 ];
 
 const BOOST = {
-  slot: { price: 80, name: 'Extra Slot' },
-  swap: { price: 60, name: 'Color Swap' },
-  claw: { price: 100, name: 'Claw Grab' }
+  slot: { price: 300, name: 'Extra Slot' },
+  swap: { price: 250, name: 'Color Swap' },
+  claw: { price: 400, name: 'Claw Grab' }
 };
-const CONTINUE_PRICE = 120;
+const CONTINUE_PRICE = 350;
+const hasCoins = n => save.admin.coins || save.coins >= n;
+const spend = n => { if (!save.admin.coins) save.coins -= n; };
+const coinsText = () => save.admin.coins ? '∞' : String(save.coins);
 const BOOST_ICON = { slot: '➕', swap: '🔄', claw: '🦾' };
 const BOOST_DESC = { slot: '+1 emplacement d’attente pour la partie', swap: 'Change la couleur d’une escouade en attente', claw: 'La pince arrache jusqu’à 5 pixels au choix' };
 const MAX_SLOTS = 9;
@@ -1465,7 +1853,7 @@ function startLevel(idx) {
   game.usedBoost = 0; game.continues = 0; game.won = false; game.stuck = false; game.stuckShown = false; game.alerted = false; game.winT = -1;
   game.mode = 'normal'; game.screen = 'play';
   closeModal();
-  $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); $('boosters').classList.remove('hidden'); $('banner').classList.add('hidden');
+  $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); $('boosters').classList.remove('hidden'); $('banner').classList.add('hidden'); $('adminHit').classList.add('hidden');
   $('lvlName').textContent = `Niveau ${idx + 1} · ${def.name}`;
   layout();
   computeAcc(); updateHUD();
@@ -1488,10 +1876,18 @@ function spawnAnt(from, cell, ci, delay) {
     for (const n of L.nb[cell]) if (game.vis[n]) { ok = true; break; }
     if (!ok) for (const n of L.nb[cell]) if (game.S.st[n]) { dep = n; break; }
   }
-  game.ants.push({ x: from.x + rand(-6, 6), y: from.y + rand(-3, 3), cell, color: ci, dep, state: 'walk', delay, speed: LY.antSz * rand(15, 19), phase: rand(0, TAU), ang: -Math.PI / 2 + rand(-0.3, 0.3), trail: [], tt: 0, eat: 0, fade: 1, alpha: 0 });
+  const sx = from.x + rand(-6, 6), sy = from.y + rand(-3, 3);
+  const tp = cellCenter(cell), dx = tp.x - sx, dy = tp.y - sy, dist = Math.hypot(dx, dy) || 1;
+  const wp = [];
+  const nW = dist > LY.antSz * 6 ? 2 : 1;
+  for (let k = 1; k <= nW; k++) {
+    const t = k / (nW + 1) + rand(-0.08, 0.08), off = rand(-0.32, 0.32) * dist;
+    wp.push({ x: clamp(sx + dx * t - dy / dist * off, 8, W - 8), y: sy + dy * t + dx / dist * off });
+  }
+  game.ants.push({ x: sx, y: sy, cell, color: ci, dep, state: 'walk', delay, speed: LY.antSz * rand(8.5, 11.5), phase: rand(0, TAU), ph0: rand(0, TAU), ang: -Math.PI / 2 + rand(-0.4, 0.4), trail: [], tt: 0, eat: 0, fade: 1, alpha: 0, wp, pause: 0 });
 }
 function spawnCosmetic(from, to, ci, delay) {
-  game.ants.push({ x: from.x + rand(-5, 5), y: from.y, cell: -1, tx: to.x + rand(-6, 6), ty: to.y + rand(-4, 4), color: ci, state: 'walk', delay, speed: LY.antSz * 17, phase: rand(0, TAU), ang: -Math.PI / 2, trail: [], tt: 0, cosmetic: true, fade: 1, alpha: 0 });
+  game.ants.push({ x: from.x + rand(-5, 5), y: from.y, cell: -1, tx: to.x + rand(-6, 6), ty: to.y + rand(-4, 4), color: ci, state: 'walk', delay, speed: LY.antSz * 11, phase: rand(0, TAU), ph0: rand(0, TAU), ang: -Math.PI / 2, trail: [], tt: 0, cosmetic: true, fade: 1, alpha: 0, wp: [], pause: 0 });
 }
 function realDispatch(first, firstPos) {
   const counters = new Map();
@@ -1499,7 +1895,7 @@ function realDispatch(first, firstPos) {
     const k = counters.get(s) || 0;
     counters.set(s, k + 1);
     const from = s === first ? firstPos : slotPos(game.S.slots.indexOf(s));
-    spawnAnt(from, cell, s.color, k * Math.min(0.075, 1.4 / Math.max(1, s.count + k)) + (s === first ? 0.05 : 0.12));
+    spawnAnt(from, cell, s.color, k * Math.min(0.13, 2.2 / Math.max(1, s.count + k)) + (s === first ? 0.05 : 0.12));
   });
 }
 function clickColumn(ci) {
@@ -1570,10 +1966,11 @@ function completeFill(cell, byClaw) {
 }
 
 /* ---------- Boosters ---------- */
-function canUse(k) { return save.boosters[k] > 0 || save.coins >= BOOST[k].price; }
+function canUse(k) { return save.admin.boost || save.boosters[k] > 0 || hasCoins(BOOST[k].price); }
 function consume(k) {
+  if (save.admin.boost) { updateHUD(); return true; }
   if (save.boosters[k] > 0) save.boosters[k]--;
-  else if (save.coins >= BOOST[k].price) { save.coins -= BOOST[k].price; SFX.coin(); }
+  else if (hasCoins(BOOST[k].price)) { spend(BOOST[k].price); SFX.coin(); }
   else { noCoins(); return false; }
   game.usedBoost++;
   writeSave(); updateHUD();
@@ -1734,8 +2131,8 @@ function win() {
   const stars = Math.max(1, 3 - game.usedBoost - game.continues);
   const idx = game.lvlIdx;
   const first = save.stars[idx] === 0;
-  let reward = 25 + idx * 10 + stars * 10;
-  if (!first) reward = Math.round(reward / 2);
+  let reward = 15 + idx * 5 + stars * 10;
+  if (!first) reward = Math.round(reward / 3);
   save.coins += reward;
   save.stars[idx] = Math.max(save.stars[idx], stars);
   save.unlocked = Math.max(save.unlocked, Math.min(NLEVELS, idx + 2));
@@ -1784,10 +2181,10 @@ function showWin(stars, reward) {
 }
 function showStuck() {
   SFX.lose();
-  const afford = save.coins >= CONTINUE_PRICE;
+  const afford = hasCoins(CONTINUE_PRICE);
   openModal(`<h2>Bloqué ! 🐜</h2>
     <p>Tous les slots sont pleins et plus aucune fourmi ne peut avancer.</p>
-    <p style="opacity:.7">Tu as 🪙 ${save.coins}</p>
+    <p style="opacity:.7">Tu as 🪙 ${coinsText()}</p>
     <div class="colb">
       <button class="btn orange" id="mCont" ${afford ? '' : 'disabled'}>Continuer · +1 slot (🪙 ${CONTINUE_PRICE})</button>
       <button class="btn purple" id="mBoost">Utiliser un booster</button>
@@ -1797,8 +2194,8 @@ function showStuck() {
       <button class="btn gray small" id="mMenu">Menu</button>
     </div>`, () => {
     $('mCont').onclick = () => {
-      if (save.coins < CONTINUE_PRICE) return;
-      save.coins -= CONTINUE_PRICE; game.continues++; writeSave(); SFX.coin();
+      if (!hasCoins(CONTINUE_PRICE)) return;
+      spend(CONTINUE_PRICE); game.continues++; writeSave(); SFX.coin();
       closeModal(); addSlot();
     };
     $('mBoost').onclick = () => { closeModal(); toast('Utilise ➕, 🔄 ou 🦾 en bas !'); };
@@ -1869,18 +2266,29 @@ function updateAnts(dt) {
       if (d < 1.5) {
         if (a.cosmetic) { A.splice(i, 1); continue; }
         if (a.dep >= 0 && !game.vis[a.dep]) a.state = 'wait';
-        else { a.state = 'eat'; a.eat = 0.17; SFX.crunch(); }
+        else { a.state = 'eat'; a.eat = 0.34; SFX.crunch(); }
         continue;
       }
-      a.ang = angLerp(a.ang, Math.atan2(dy, dx), Math.min(1, dt * 14));
-      const step = Math.min(d, a.speed * dt);
-      a.x += dx / d * step; a.y += dy / d * step;
+      if (a.pause > 0) { a.pause -= dt; continue; }
+      if (d > LY.antSz * 4 && Math.random() < dt * 0.35) { a.pause = rand(0.15, 0.45); continue; }
+      let gx = tx, gy = ty;
+      if (a.wp.length) {
+        gx = a.wp[0].x; gy = a.wp[0].y;
+        if (Math.hypot(gx - a.x, gy - a.y) < LY.antSz * 0.9) { a.wp.shift(); continue; }
+      }
+      const gd = Math.hypot(gx - a.x, gy - a.y);
+      const near = !a.wp.length && d < LY.antSz * 1.6;
+      const wobble = near ? 0 : Math.sin(game.time * 2.4 + a.ph0) * 0.5 + Math.sin(game.time * 5.3 + a.ph0 * 2) * 0.18;
+      a.ang = angLerp(a.ang, Math.atan2(gy - a.y, gx - a.x) + wobble, Math.min(1, dt * (near ? 14 : 5)));
+      const step = Math.min(near ? d : gd, a.speed * dt);
+      if (near) { a.x += dx / d * step; a.y += dy / d * step; }
+      else { a.x += Math.cos(a.ang) * step; a.y += Math.sin(a.ang) * step; }
       a.phase += dt * a.speed / LY.antSz * 2.3;
       a.tt += dt;
       if (a.tt > 0.03) { a.tt = 0; a.trail.push(a.x, a.y); if (a.trail.length > 14) a.trail.splice(0, 2); }
     } else if (a.state === 'wait') {
       a.phase += dt * 1.5;
-      if (game.vis[a.dep]) { a.state = 'eat'; a.eat = 0.17; SFX.crunch(); }
+      if (game.vis[a.dep]) { a.state = 'eat'; a.eat = 0.34; SFX.crunch(); }
     } else if (a.state === 'eat') {
       a.eat -= dt; a.phase += dt * 22;
       if (Math.random() < 0.45) {
@@ -1889,16 +2297,16 @@ function updateAnts(dt) {
       }
       if (a.eat <= 0) {
         completeFill(a.cell, false);
-        a.state = 'leave'; a.leaveT = 0; a.speed *= 1.25;
+        a.state = 'leave'; a.leaveT = 0; a.speed *= 1.1;
         a.tx = a.x < W / 2 ? -40 : W + 40; a.ty = a.y + rand(-90, 90);
       }
     } else if (a.state === 'leave') {
       a.leaveT += dt;
       const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
-      if (d < 2 || a.leaveT > (A.length > 90 ? 1.2 : 2.2) || a.x < -30 || a.x > W + 30) { A.splice(i, 1); continue; }
-      a.ang = angLerp(a.ang, Math.atan2(dy, dx), Math.min(1, dt * 10));
+      if (d < 2 || a.leaveT > (A.length > 90 ? 1.4 : 2.6) || a.x < -30 || a.x > W + 30) { A.splice(i, 1); continue; }
+      a.ang = angLerp(a.ang, Math.atan2(dy, dx) + Math.sin(game.time * 2.4 + a.ph0) * 0.35, Math.min(1, dt * 6));
       const step = Math.min(d, a.speed * dt);
-      a.x += dx / d * step; a.y += dy / d * step;
+      a.x += Math.cos(a.ang) * step; a.y += Math.sin(a.ang) * step;
       a.phase += dt * a.speed / LY.antSz * 2.3;
       a.tt += dt;
       if (a.tt > 0.04) { a.tt = 0; a.trail.push(a.x, a.y); if (a.trail.length > 10) a.trail.splice(0, 2); }
@@ -2013,7 +2421,8 @@ function drawColumns() {
       const active = k === 0;
       let s = sq;
       if (active && game.accColors.has(p.color) && game.mode === 'normal' && !game.won) s *= 1 + 0.06 * Math.abs(Math.sin(game.time * 4 + ci));
-      drawSquare(cx, p.ay, s, p.color, String(p.count), active ? 0 : 0.32, p.aa, active);
+      if (!active) s *= 0.9;
+      drawSquare(cx, p.ay, s, p.color, String(p.count), 0, p.aa, active);
     }
     if (ca.launch) {
       const t = ca.launch.t / 0.3;
@@ -2083,7 +2492,7 @@ function drawAnts() {
   const lite = game.ants.length > 90;
   for (const a of game.ants) {
     if (a.delay > 0) continue;
-    const alpha = a.alpha * (a.state === 'leave' && a.leaveT > 1.6 ? clamp(1 - (a.leaveT - 1.6) / 0.6, 0, 1) : 1);
+    const alpha = a.alpha * (a.state === 'leave' && a.leaveT > 2.0 ? clamp(1 - (a.leaveT - 2.0) / 0.6, 0, 1) : 1);
     const sz = LY.antSz;
     if (a.trail.length && !lite) {
       const cc = game.cc[a.color];
@@ -2096,7 +2505,7 @@ function drawAnts() {
       ctx.globalAlpha = 1;
     }
     const jit = a.state === 'eat' ? Math.sin(game.time * 70) * 0.8 : 0;
-    drawAnt(a.x + jit, a.y, a.ang, sz, a.phase, a.color, a.state === 'walk' || a.state === 'leave', alpha, lite, a.state === 'leave' ? a.color : -1);
+    drawAnt(a.x + jit, a.y, a.ang, sz, a.phase, a.color, (a.state === 'walk' && a.pause <= 0) || a.state === 'leave', alpha, lite, a.state === 'leave' ? a.color : -1);
   }
 }
 function drawClaw() {
@@ -2167,6 +2576,15 @@ function drawMenuAnts() {
   game.cc = MENU_CC;
   for (const a of game.menuAnts) drawAnt(a.x, a.y, a.ang, 22, a.phase, a.col, a.wait <= 0, 1, false, -1);
   game.cc = saved;
+  const ax = 26, ay = H - 26;
+  drawAnt(ax, ay, -0.75, 19, game.time * 0.6, -1, false, 0.8, false, -1);
+  const gx = ax + 11, gy = ay - 13, r = 3.2, glow = 0.45 + 0.25 * Math.sin(game.time * 1.7);
+  ctx.save(); ctx.globalAlpha = glow; ctx.translate(gx, gy);
+  ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) { const rr2 = k % 2 ? r * 0.45 : r; const a2 = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(Math.cos(a2) * rr2, Math.sin(a2) * rr2); }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
 }
 
 /* =========================================================
@@ -2190,11 +2608,12 @@ function toast(msg) {
 function setBadge(id, k) {
   const el = $(id);
   const n = save.boosters[k];
-  if (n > 0) { el.textContent = n; el.classList.remove('price'); }
+  if (save.admin.boost) { el.textContent = '∞'; el.classList.remove('price'); }
+  else if (n > 0) { el.textContent = n; el.classList.remove('price'); }
   else { el.textContent = '🪙' + BOOST[k].price; el.classList.add('price'); }
 }
 function updateHUD() {
-  $('coinsVal').textContent = save.coins;
+  $('coinsVal').textContent = coinsText();
   setBadge('bSlotBadge', 'slot'); setBadge('bSwapBadge', 'swap'); setBadge('bClawBadge', 'claw');
   $('bSlot').classList.toggle('poor', !canUse('slot'));
   $('bSwap').classList.toggle('poor', !canUse('swap'));
@@ -2208,12 +2627,12 @@ function updateHUD() {
 function updateSoundIcons() { const ic = save.muted ? '🔇' : '🔊'; $('btnSound').textContent = ic; $('menuSound').textContent = ic; }
 function toggleSound() { SFX.init(); save.muted = !save.muted; writeSave(); SFX.setMuted(save.muted); updateSoundIcons(); if (!save.muted) SFX.click(); }
 function renderMenu() {
-  $('menuCoins').textContent = save.coins;
+  $('menuCoins').textContent = coinsText();
   $('invSlot').textContent = save.boosters.slot; $('invSwap').textContent = save.boosters.swap; $('invClaw').textContent = save.boosters.claw;
   const box = $('levels');
   box.innerHTML = '';
   LEVEL_DEFS.forEach((d, i) => {
-    const locked = i >= save.unlocked;
+    const locked = i >= save.unlocked && !save.admin.all;
     const done = save.stars[i] > 0;
     const card = document.createElement('div');
     card.className = 'card' + (locked ? ' locked' : '');
@@ -2233,24 +2652,53 @@ function renderMenu() {
 function showMenu() {
   game.screen = 'menu'; game.L = null; game.claw = null; game.ants = []; game.parts = []; game.mode = 'normal';
   closeModal();
-  $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('boosters').classList.add('hidden'); $('banner').classList.add('hidden');
+  $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('boosters').classList.add('hidden'); $('banner').classList.add('hidden'); $('adminHit').classList.remove('hidden');
   renderMenu();
   layout();
   initMenuAnts();
 }
 function showShop() {
-  openModal(`<h2>Boutique 🛒</h2><p>Tu as 🪙 <b id="shopCoins">${save.coins}</b></p>
+  openModal(`<h2>Boutique 🛒</h2><p>Tu as 🪙 <b id="shopCoins">${coinsText()}</b></p>
     <div class="shop">${['slot', 'swap', 'claw'].map(k => `<div class="shopRow"><span class="si">${BOOST_ICON[k]}</span><div class="sn"><b>${BOOST[k].name}</b><small>${BOOST_DESC[k]}</small><small>Possédés : <b id="own_${k}">${save.boosters[k]}</b></small></div><button class="btn small orange" data-k="${k}">🪙 ${BOOST[k].price}</button></div>`).join('')}</div>
     <div class="row"><button class="btn gray" id="mClose">Fermer</button></div>`, p => {
     p.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.k;
-      if (save.coins < BOOST[k].price) { noCoins(); return; }
-      save.coins -= BOOST[k].price; save.boosters[k]++; writeSave(); SFX.coin();
-      $('shopCoins').textContent = save.coins; $('own_' + k).textContent = save.boosters[k];
+      if (!hasCoins(BOOST[k].price)) { noCoins(); return; }
+      spend(BOOST[k].price); save.boosters[k]++; writeSave(); SFX.coin();
+      $('shopCoins').textContent = coinsText(); $('own_' + k).textContent = save.boosters[k];
       renderMenu();
     }));
     $('mClose').onclick = () => { SFX.click(); closeModal(); };
   });
+}
+function showAdmin() {
+  save.admin.seen = true; writeSave();
+  const A = save.admin;
+  openModal(`<h2>🔑 Admin</h2>
+    <div class="adm">
+      <label><input type="checkbox" id="adAll" ${A.all ? 'checked' : ''}> Tous les niveaux débloqués</label>
+      <label><input type="checkbox" id="adCoins" ${A.coins ? 'checked' : ''}> Pièces illimitées</label>
+      <label><input type="checkbox" id="adBoost" ${A.boost ? 'checked' : ''}> Boosters illimités</label>
+    </div>
+    <div class="row">
+      <button class="btn orange small" id="adGive">+1000 🪙</button>
+      <button class="btn purple small" id="adStars">★★★ partout</button>
+    </div>
+    <p style="opacity:.65;font-size:12px">En partie : bouton 🏆 « Finir le niveau » dans la pause (❮).</p>
+    <div class="row"><button class="btn" id="adClose">Fermer</button></div>`, () => {
+    const sync = () => { A.all = $('adAll').checked; A.coins = $('adCoins').checked; A.boost = $('adBoost').checked; writeSave(); renderMenu(); SFX.click(); };
+    ['adAll', 'adCoins', 'adBoost'].forEach(id => $(id).addEventListener('change', sync));
+    $('adGive').onclick = () => { save.coins += 1000; writeSave(); renderMenu(); SFX.coin(); toast('+1000 🪙'); };
+    $('adStars').onclick = () => { save.stars = save.stars.map(() => 3); save.unlocked = NLEVELS; writeSave(); renderMenu(); SFX.star(2); toast('Tous les niveaux à 3 étoiles'); };
+    $('adClose').onclick = () => { SFX.click(); closeModal(); };
+  });
+}
+function adminFinish() {
+  const L = game.L;
+  for (const c of L.order) { if (!game.vis[c]) { game.vis[c] = 1; game.S.st[c] = 1; } }
+  game.S.done = L.total; game.visCount = L.total;
+  game.ants = []; game.pops = []; game.claw = null; boardDirty = true;
+  closeModal(); updateHUD(); win();
 }
 function showHelp() {
   openModal(`<h2>Comment jouer 🐜</h2>
@@ -2309,18 +2757,27 @@ $('btnReset').addEventListener('click', () => {
   SFX.click();
   openModal(`<h2>Tout effacer ?</h2><p>Pièces, boosters, étoiles et niveaux débloqués seront remis à zéro.</p><div class="row"><button class="btn gray" id="mNo">Annuler</button><button class="btn red" id="mYes">Effacer</button></div>`, () => {
     $('mNo').onclick = () => closeModal();
-    $('mYes').onclick = () => { const m = save.muted; save = defaultSave(); save.muted = m; writeSave(); closeModal(); renderMenu(); toast('Progression réinitialisée'); };
+    $('mYes').onclick = () => { const m = save.muted, ad = save.admin; save = defaultSave(); save.muted = m; save.admin = ad; writeSave(); closeModal(); renderMenu(); toast('Progression réinitialisée'); };
   });
 });
 $('btnBack').addEventListener('click', () => {
   SFX.click();
   if (game.won) { showMenu(); return; }
-  openModal(`<h2>Pause ⏸</h2><p>Quitter ce niveau ? La progression du dessin sera perdue.</p><div class="row"><button class="btn" id="mStay">Continuer</button><button class="btn blue" id="mRestart">↺ Rejouer</button><button class="btn gray" id="mQuit">Menu</button></div>`, () => {
+  openModal(`<h2>Pause ⏸</h2><p>Quitter ce niveau ? La progression du dessin sera perdue.</p><div class="row"><button class="btn" id="mStay">Continuer</button><button class="btn blue" id="mRestart">↺ Rejouer</button><button class="btn gray" id="mQuit">Menu</button></div>${save.admin.seen ? '<div class="row"><button class="btn purple small" id="mFinish">🏆 Finir le niveau</button></div>' : ''}`, () => {
+    if ($('mFinish')) $('mFinish').onclick = () => { SFX.click(); adminFinish(); };
     $('mStay').onclick = () => { SFX.click(); closeModal(); };
     $('mRestart').onclick = () => { SFX.click(); startLevel(game.lvlIdx); };
     $('mQuit').onclick = () => { SFX.click(); showMenu(); };
   });
 });
+(() => {
+  const hit = $('adminHit');
+  let timer = null;
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  hit.addEventListener('pointerdown', e => { e.preventDefault(); cancel(); timer = setTimeout(() => { timer = null; if (game.screen === 'menu' && !modalOpen) { SFX.init(); SFX.star(1); showAdmin(); } }, 900); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hit.addEventListener(ev, cancel));
+  hit.addEventListener('contextmenu', e => e.preventDefault());
+})();
 window.addEventListener('resize', () => layout());
 window.addEventListener('orientationchange', () => setTimeout(layout, 200));
 
