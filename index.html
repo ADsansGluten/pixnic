@@ -227,10 +227,18 @@ function loadSave() {
       while (save.stars.length < NLEVELS) save.stars.push(0);
       save.stars.length = NLEVELS;
       save.unlocked = clamp(save.unlocked | 0, 1, NLEVELS);
+      syncUnlocked();
       save.coins = Math.max(0, save.coins | 0);
     }
   } catch (e) { /* stockage indisponible */ }
 }
+/* Un niveau est ouvert si le précédent a au moins une étoile : le compteur suit toujours les étoiles */
+function syncUnlocked() {
+  let u = 1;
+  for (let i = 0; i < NLEVELS - 1; i++) if (save.stars[i] > 0) u = Math.max(u, i + 2);
+  save.unlocked = clamp(Math.max(save.unlocked | 0, u), 1, NLEVELS);
+}
+function isUnlocked(i) { return save.admin.all || i === 0 || i < save.unlocked || save.stars[i - 1] > 0; }
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* stockage indisponible */ } }
 
 /* =========================================================
@@ -2136,6 +2144,7 @@ function win() {
   save.coins += reward;
   save.stars[idx] = Math.max(save.stars[idx], stars);
   save.unlocked = Math.max(save.unlocked, Math.min(NLEVELS, idx + 2));
+  syncUnlocked();
   writeSave(); updateHUD();
   setTimeout(() => { if (game.screen === 'play' && game.won) showWin(stars, reward); }, 1800);
 }
@@ -2632,7 +2641,7 @@ function renderMenu() {
   const box = $('levels');
   box.innerHTML = '';
   LEVEL_DEFS.forEach((d, i) => {
-    const locked = i >= save.unlocked && !save.admin.all;
+    const locked = !isUnlocked(i);
     const done = save.stars[i] > 0;
     const card = document.createElement('div');
     card.className = 'card' + (locked ? ' locked' : '');
